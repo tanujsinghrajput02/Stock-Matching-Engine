@@ -1,0 +1,146 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+struct Order {
+    int id;
+    string type;     // "BUY" or "SELL"
+    double price;
+    int quantity;
+    long long timestamp;
+};
+
+class OrderBook {
+private:
+    vector<Order> buyOrders;   // Max-heap style (highest price first)
+    vector<Order> sellOrders;  // Min-heap style (lowest price first)
+    int nextID = 1;
+
+public:
+
+    // Add new order
+    void addOrder(string type, double price, int qty) {
+        Order o;
+        o.id = nextID++;
+        o.type = type;
+        o.price = price;
+        o.quantity = qty;
+        o.timestamp = time(0);
+
+        if (type == "BUY") {
+            buyOrders.push_back(o);
+            sortBuy();
+        } else {
+            sellOrders.push_back(o);
+            sortSell();
+        }
+
+        matchOrders();
+    }
+
+    // BUY: Higher price first, if tie → earlier timestamp
+    void sortBuy() {
+        sort(buyOrders.begin(), buyOrders.end(), [](Order &a, Order &b) {
+            if (a.price == b.price) return a.timestamp < b.timestamp;
+            return a.price > b.price;
+        });
+    }
+
+    // SELL: Lower price first, if tie → earlier timestamp
+    void sortSell() {
+        sort(sellOrders.begin(), sellOrders.end(), [](Order &a, Order &b) {
+            if (a.price == b.price) return a.timestamp < b.timestamp;
+            return a.price < b.price;
+        });
+    }
+
+    // Match BUY & SELL
+    void matchOrders() {
+        while (!buyOrders.empty() && !sellOrders.empty() &&
+               buyOrders[0].price >= sellOrders[0].price) {
+
+            Order &buy = buyOrders[0];
+            Order &sell = sellOrders[0];
+
+            int tradedQty = min(buy.quantity, sell.quantity);
+            double tradedPrice = sell.price;
+
+            cout << "\nTRADE EXECUTED!" << endl;
+            cout << "Buy Order ID: " << buy.id 
+                 << " | Sell Order ID: " << sell.id << endl;
+            cout << "Price: " << tradedPrice 
+                 << " | Quantity: " << tradedQty << endl;
+
+            buy.quantity -= tradedQty;
+            sell.quantity -= tradedQty;
+
+            if (buy.quantity == 0) buyOrders.erase(buyOrders.begin());
+            if (sell.quantity == 0) sellOrders.erase(sellOrders.begin());
+
+            sortBuy();
+            sortSell();
+        }
+    }
+
+    // Display order book
+    void showOrderBook() {
+        cout << "\n===== ORDER BOOK =====\n";
+
+        cout << "\nBUY ORDERS (Highest price → Lowest)\n";
+        for (auto &o : buyOrders) {
+            cout << "ID " << o.id << " | Price " << o.price 
+                 << " | Qty " << o.quantity << endl;
+        }
+
+        cout << "\nSELL ORDERS (Lowest price → Highest)\n";
+        for (auto &o : sellOrders) {
+            cout << "ID " << o.id << " | Price " << o.price 
+                 << " | Qty " << o.quantity << endl;
+        }
+    }
+};
+
+int main() {
+    OrderBook ob;
+    int choice;
+
+    while (true) {
+        cout << "\n=== STOCK MATCHING ENGINE ===\n";
+        cout << "1. Place BUY order\n";
+        cout << "2. Place SELL order\n";
+        cout << "3. Show Order Book\n";
+        cout << "4. Exit\n";
+        cout << "Enter: ";
+        cin >> choice;
+
+        if (choice == 1) {
+            double price;
+            int qty;
+            cout << "Enter BUY price: ";
+            cin >> price;
+            cout << "Enter quantity: ";
+            cin >> qty;
+            ob.addOrder("BUY", price, qty);
+        }
+        else if (choice == 2) {
+            double price;
+            int qty;
+            cout << "Enter SELL price: ";
+            cin >> price;
+            cout << "Enter quantity: ";
+            cin >> qty;
+            ob.addOrder("SELL", price, qty);
+        }
+        else if (choice == 3) {
+            ob.showOrderBook();
+        }
+        else if (choice == 4) {
+            cout << "Exiting...\n";
+            break;
+        }
+        else {
+            cout << "Invalid choice!\n";
+        }
+    }
+
+    return 0;
+}
